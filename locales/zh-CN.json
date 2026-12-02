@@ -1,0 +1,5 @@
+{
+  "name": "Hermes",
+  "description": "把本机安装的 Hermes Agent 作为任务执行引擎接入 Cindy。任务在 Hermes 自己的默认 bot 里运行，用它自己的模型、记忆、skill 与会话历史。",
+  "whenToUse": "想让某个任务跑在本机 Hermes Agent 上时使用：需要 Hermes 自己的 skill 机制、记忆或它的模型额度，而不是 Cindy 内置引擎。"
+}

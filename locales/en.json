@@ -1,0 +1,5 @@
+{
+  "name": "Hermes",
+  "description": "Run Cindy tasks on the Hermes Agent installed on this computer. Tasks run inside Hermes' own default bot, with its models, memory, skills and session history.",
+  "whenToUse": "Use when a task should run on the local Hermes Agent instead of Cindy's built-in engine: for its own skill mechanism, memory, or model quota."
+}
