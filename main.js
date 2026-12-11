@@ -255,6 +255,9 @@ async function publishOnce(allowProbe) {
   describeState(declared, enabled, cache, 'working');
 
   var harnesses = [];
+  // 探测本身成功、但回答说「找到了 hermes 却跑不起来」时，多半是冷启动撞上 CPU
+  // 抢占（Cindy 升级、hermes 自更新），一次超时不代表装坏了，值得再试。
+  var transient = false;
   for (var i = 0; i < declared.length; i += 1) {
     var slot = declared[i];
 
@@ -271,6 +274,7 @@ async function publishOnce(allowProbe) {
     }
 
     var entry = entryFor(slot, probe);
+    if (!entry.available && entry.reason === 'not-runnable') transient = true;
     if (entry.available) {
       var models = await modelsFor(slot, cache, collected, allowProbe);
       if (models && models.length) entry.models = models;
@@ -308,7 +312,15 @@ async function publishOnce(allowProbe) {
   }
 
   describeState(declared, enabled, modelsCache(await readConfig()), status);
-  return { status: status };
+  return { status: status, transient: transient };
+}
+
+/** 值得重试的两种结果：宿主通道断掉，和「hermes 在但跑不起来」的瞬时失败。 */
+function retryable(result) {
+  if (!result) return false;
+  if (result.status === 'probe-failed') return true;
+  // 旧版 Cindy 没有 /harnesses，重试也不会变好。
+  return result.transient === true && result.status !== 'unsupported';
 }
 
 async function publish(allowProbe) {
@@ -316,7 +328,7 @@ async function publish(allowProbe) {
   publishing = true;
   try {
     var result = await publishOnce(allowProbe === true);
-    for (var attempt = 0; attempt < PUBLISH_RETRIES && result.status === 'probe-failed'; attempt += 1) {
+    for (var attempt = 0; attempt < PUBLISH_RETRIES && retryable(result); attempt += 1) {
       await new Promise(function (resolve) {
         setTimeout(resolve, PUBLISH_RETRY_DELAY_MS);
       });
